@@ -8,27 +8,17 @@ LARGURA, ALTURA = 800, 600
 BLACK = (0, 0, 0)
 
 tela = pygame.display.set_mode((LARGURA, ALTURA))
-pygame.display.set_caption("Colisão de Objetos")
+pygame.display.set_caption("Colisão Suave")
 
 fonte = pygame.font.SysFont(None, 50)
 clock = pygame.time.Clock()
 
-
 def cor_aleatoria():
     return (
-        random.randint(0, 255),
-        random.randint(0, 255),
-        random.randint(0, 255),
+        random.randint(100, 255),
+        random.randint(100, 255),
+        random.randint(100, 255),
     )
-
-
-def velocidade_aleatoria():
-    while True:
-        vx = random.randint(-3, 3)
-        vy = random.randint(-3, 3)
-        if vx != 0 or vy != 0:
-            return vx, vy
-
 
 class Objeto:
     def __init__(self, texto, posicao):
@@ -36,24 +26,30 @@ class Objeto:
         self.cor = cor_aleatoria()
         self.texto = fonte.render(self.nome, True, self.cor)
         self.rect = self.texto.get_rect(center=posicao)
-        self.vx, self.vy = velocidade_aleatoria()
+        self.vx = random.choice([-4, 4])
+        self.vy = random.choice([-4, 4])
 
     def mover(self):
         self.rect.x += self.vx
         self.rect.y += self.vy
 
     def colidir_borda(self):
-        colidiu = False
-
-        if self.rect.right >= LARGURA or self.rect.left <= 0:
+        if self.rect.right >= LARGURA:
+            self.rect.right = LARGURA
             self.vx *= -1
-            colidiu = True
+            self.mudar_cor()
+        elif self.rect.left <= 0:
+            self.rect.left = 0
+            self.vx *= -1
+            self.mudar_cor()
 
-        if self.rect.bottom >= ALTURA or self.rect.top <= 0:
+        if self.rect.bottom >= ALTURA:
+            self.rect.bottom = ALTURA
             self.vy *= -1
-            colidiu = True
-
-        if colidiu:
+            self.mudar_cor()
+        elif self.rect.top <= 0:
+            self.rect.top = 0
+            self.vy *= -1
             self.mudar_cor()
 
     def mudar_cor(self):
@@ -62,7 +58,6 @@ class Objeto:
 
     def desenhar(self, tela):
         tela.blit(self.texto, self.rect)
-
 
 obj1 = Objeto("Victor", (200, 300))
 obj2 = Objeto("Rafael", (600, 300))
@@ -80,9 +75,22 @@ while rodando:
     obj2.colidir_borda()
 
     if obj1.rect.colliderect(obj2.rect):
-        obj1.vx, obj1.vy = velocidade_aleatoria()
-        obj2.vx, obj2.vy = velocidade_aleatoria()
+        # Determina a direção da colisão para evitar que grudem
+        dx = obj1.rect.centerx - obj2.rect.centerx
+        dy = obj1.rect.centery - obj2.rect.centery
 
+        # Inverte as velocidades baseada na posição relativa
+        if abs(dx) > abs(dy):
+            obj1.vx *= -1
+            obj2.vx *= -1
+        else:
+            obj1.vy *= -1
+            obj2.vy *= -1
+
+        # Move uma vez para descolar sem "pulo" visual
+        obj1.mover()
+        obj2.mover()
+        
         obj1.mudar_cor()
         obj2.mudar_cor()
 
@@ -91,7 +99,7 @@ while rodando:
     obj2.desenhar(tela)
 
     pygame.display.flip()
-    clock.tick(120)
+    clock.tick(60)
 
 pygame.quit()
 sys.exit()
